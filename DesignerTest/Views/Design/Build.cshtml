@@ -1,0 +1,142 @@
+﻿@model DesignBuildVm
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{
+    Layout = null;
+    ViewData["Title"] = "Build - " + Model.Name;
+    var licenseKey = (Model.LicenseKey as string) ?? "";
+    var csrf = Antiforgery.GetAndStoreTokens(Context).RequestToken ?? "";
+}
+
+<!doctype html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>@ViewData["Title"]</title>
+
+    <link rel="stylesheet" href="~/dist/studio.css" />
+
+    <style>
+        html, body {
+            height: 100%;
+            margin: 0;
+        }
+
+        body {
+            background: #0b1020;
+            color: rgba(255,255,255,.9);
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial;
+        }
+
+        .shell {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 14px;
+            background: rgba(255,255,255,.06);
+            border-bottom: 1px solid rgba(255,255,255,.12);
+            backdrop-filter: blur(14px);
+        }
+
+        .left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+            .left input {
+                width: 320px;
+                max-width: 40vw;
+                background: rgba(0,0,0,.25);
+                border: 1px solid rgba(255,255,255,.14);
+                color: rgba(255,255,255,.92);
+                padding: 8px 10px;
+                border-radius: 10px;
+            }
+
+        .btn {
+            border: 1px solid rgba(255,255,255,.18);
+            background: rgba(255,255,255,.08);
+            color: rgba(255,255,255,.92);
+            padding: 8px 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+            .btn:hover {
+                background: rgba(255,255,255,.12);
+            }
+
+        .btn-primary {
+            background: #2f6bff;
+            border-color: rgba(47,107,255,.35);
+        }
+
+            .btn-primary:hover {
+                background: #2a5fe2;
+            }
+
+        .btn-success {
+            background: #19b56b;
+            border-color: rgba(25,181,107,.35);
+        }
+
+            .btn-success:hover {
+                background: #15985a;
+            }
+
+        .hint {
+            font-size: 12px;
+            color: rgba(255,255,255,.65);
+            white-space: nowrap;
+        }
+
+        #studio-root {
+            height: calc(100vh - 58px);
+            min-height: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="shell">
+        <div class="topbar">
+            <div class="left">
+                <a class="btn" href="@Url.Action("Index", "Design")">← List</a>
+                <input id="designName" value="@Model.Name" />
+                <span class="hint">ID: @Model.Id</span>
+            </div>
+
+            <div class="left" style="justify-content:flex-end;">
+                <span id="saveStatus" class="hint"></span>
+                <button id="btnSave" class="btn btn-primary" type="button">Save</button>
+                <a class="btn btn-success" target="_blank" href="@Url.Action("Render", "Design", new { id = Model.Id })">Render</a>
+            </div>
+        </div>
+
+        <div id="studio-root"
+             data-id="@Model.Id"
+             data-license-key="@licenseKey"
+             data-url-load="/design/api/get?id=@Model.Id"
+             data-url-save="/design/api/save"
+             data-csrf="@csrf">
+        </div>
+    </div>
+
+    <script type="module" src="~/dist/studio.js"></script>
+</body>
+</html>

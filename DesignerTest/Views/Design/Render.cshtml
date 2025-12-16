@@ -1,0 +1,31 @@
+﻿@model DesignDocument
+@{
+    Layout = null;
+}
+
+<!doctype html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>@Model.Name</title>
+
+    <style>
+        @Html.Raw(Model.Css ?? "" )
+    </style>
+</head>
+<body>
+    @if (string.IsNullOrWhiteSpace(Model.Html))
+    {
+        <div style="padding:24px;font-family:system-ui">
+            <h2>Bu tasarım henüz export edilmemiş.</h2>
+            <p>Builder’da “Save” yap, sonra tekrar dene.</p>
+            <a href="@Url.Action("Build", "Design", new { id = Model.Id })">Builder’a dön</a>
+        </div>
+    }
+    else
+    {
+        @Html.Raw(Model.Html ?? "")
+    }
+</body>
+</html>

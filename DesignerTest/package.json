@@ -1,0 +1,20 @@
+{
+  "name": "designertest",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "build:ui": "vite build",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@grapesjs/studio-sdk": "^1.0.56"
+  },
+  "devDependencies": {
+    "vite": "^7.3.0"
+  }
+}
