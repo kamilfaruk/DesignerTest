@@ -8,6 +8,77 @@ window.addEventListener('DOMContentLoaded', async () => {
         return;
     }
 
+    const urlTemplates = rootEl.dataset.urlTemplates || '';
+    const urlApplyTemplate = rootEl.dataset.urlApplyTemplate || '';
+    const urlInitEmpty = rootEl.dataset.urlInitEmpty || '';
+    const showTemplateModal = rootEl.dataset.showTemplateModal === '1';
+
+    const $tplModal = document.getElementById('tplModal');
+    const $tplList = document.getElementById('tplList');
+    const $tplClose = document.getElementById('tplClose');
+    const $btnEmpty = document.getElementById('btnEmpty');
+    const $tplStatus = document.getElementById('tplStatus');
+
+    const openTplModal = () => { if ($tplModal) $tplModal.classList.add('show'); };
+    const closeTplModal = () => { if ($tplModal) $tplModal.classList.remove('show'); };
+    const setTplStatus = (t) => { if ($tplStatus) $tplStatus.textContent = t || ''; };
+
+    const loadTemplates = async () => {
+        if (!urlTemplates) return [];
+        const res = await fetch(urlTemplates, { credentials: 'same-origin' });
+        if (!res.ok) throw new Error('Templates load failed: ' + res.status);
+        const data = await res.json();
+        return data.items || [];
+    };
+
+    const renderTemplates = (items) => {
+        if (!$tplList) return;
+        $tplList.innerHTML = items.map(t => `
+    <div class="tcard" data-tpl-id="${t.id}">
+      <div class="tname">${escapeHtml(t.name || '')}</div>
+      <div class="tmeta">Template ID: ${escapeHtml(t.id || '')}</div>
+    </div>
+  `).join('');
+
+        $tplList.querySelectorAll('.tcard').forEach(el => {
+            el.addEventListener('click', async () => {
+                const templateId = el.getAttribute('data-tpl-id');
+                if (!templateId) return;
+
+                try {
+                    setTplStatus('Şablon uygulanıyor...');
+                    await apiPost(urlApplyTemplate, { targetId: designId, templateId });
+                    setTplStatus('Tamam. Yenileniyor...');
+                    window.location.reload(); // en sorunsuz yol
+                } catch (e) {
+                    console.error(e);
+                    setTplStatus('HATA: Şablon uygulanamadı');
+                }
+            });
+        });
+    };
+
+    if ($btnEmpty) {
+        $btnEmpty.addEventListener('click', async () => {
+            try {
+                setTplStatus('Boş tasarım hazırlanıyor...');
+                await apiPost(urlInitEmpty, {
+                    targetId: designId,
+                    emptyProjectJson: JSON.stringify(fallbackProject || {})
+                });
+                setTplStatus('Tamam. Yenileniyor...');
+                window.location.reload();
+            } catch (e) {
+                console.error(e);
+                setTplStatus('HATA: Boş tasarım hazırlanamadı');
+            }
+        });
+    }
+
+    if ($tplClose) $tplClose.addEventListener('click', closeTplModal);
+
+
+
     const licenseKey = rootEl.dataset.licenseKey || '';
     const urlLoad = rootEl.dataset.urlLoad || '';
     const urlSave = rootEl.dataset.urlSave || '';
@@ -142,6 +213,21 @@ window.addEventListener('DOMContentLoaded', async () => {
         }
 
         console.log('Studio ready.');
+
+        if (showTemplateModal) {
+            try {
+                openTplModal();
+                setTplStatus('Şablonlar yükleniyor...');
+                const items = await loadTemplates();
+                renderTemplates(items);
+                setTplStatus(items.length ? '' : 'Şablon bulunamadı.');
+            } catch (e) {
+                console.error(e);
+                setTplStatus('HATA: Şablon listesi yüklenemedi');
+            }
+        }
+
+        console.log('Modal show.');
     } catch (err) {
         console.error('Studio init error:', err);
         setStatus('HATA: ' + (err?.message || err));

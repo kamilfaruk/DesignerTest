@@ -9,6 +9,7 @@
 
 <!doctype html>
 <html lang="tr">
+
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -112,8 +113,11 @@
         }
     </style>
 </head>
+
 <body>
+
     <div class="shell">
+       
         <div class="topbar">
             <div class="left">
                 <a class="btn" href="@Url.Action("Index", "Design")">← List</a>
@@ -133,10 +137,160 @@
              data-license-key="@licenseKey"
              data-url-load="/design/api/get?id=@Model.Id"
              data-url-save="/design/api/save"
+             data-url-templates="/design/api/templates"
+             data-url-apply-template="/design/api/apply-template"
+             data-url-init-empty="/design/api/init-empty"
+             data-show-template-modal="@(Model.ShowTemplateModal ? "1" : "0")"
              data-csrf="@csrf">
         </div>
+
+        <div id="tplModal" class="mwrap" aria-hidden="true">
+            <div class="mback"></div>
+            <div class="mmodal" role="dialog" aria-modal="true" aria-labelledby="tplTitle">
+                <div class="mhead">
+                    <div>
+                        <div class="mtitle" id="tplTitle">Yeni tasarım başlat</div>
+                        <div class="msub">Bir şablon seç veya boş sayfa ile başla.</div>
+                    </div>
+                    <button type="button" class="mclose" id="tplClose">×</button>
+                </div>
+
+                <div class="mbody">
+                    <div id="tplList" class="tgrid"></div>
+
+                    <div class="mline"></div>
+
+                    <div class="mactions">
+                        <button type="button" class="btn" id="btnEmpty">Boş Tasarım Oluştur</button>
+                    </div>
+                    <div class="mhint" id="tplStatus"></div>
+                </div>
+            </div>
+        </div>
+
+        <style>
+            .mwrap {
+                position: fixed;
+                inset: 0;
+                display: none;
+                z-index: 9999
+            }
+
+                .mwrap.show {
+                    display: block
+                }
+
+            .mback {
+                position: absolute;
+                inset: 0;
+                background: rgba(0,0,0,.6);
+                backdrop-filter: blur(6px)
+            }
+
+            .mmodal {
+                position: absolute;
+                left: 50%;
+                top: 50%;
+                transform: translate(-50%,-50%);
+                width: min(920px,92vw);
+                background: rgba(255,255,255,.07);
+                border: 1px solid rgba(255,255,255,.14);
+                border-radius: 16px;
+                box-shadow: 0 30px 120px rgba(0,0,0,.6);
+                color: rgba(255,255,255,.92)
+            }
+
+            .mhead {
+                display: flex;
+                align-items: flex-start;
+                justify-content: space-between;
+                gap: 16px;
+                padding: 16px 18px;
+                border-bottom: 1px solid rgba(255,255,255,.12)
+            }
+
+            .mtitle {
+                font-weight: 800;
+                font-size: 18px
+            }
+
+            .msub {
+                margin-top: 4px;
+                font-size: 12px;
+                color: rgba(255,255,255,.65)
+            }
+
+            .mclose {
+                background: transparent;
+                border: 0;
+                color: rgba(255,255,255,.8);
+                font-size: 26px;
+                line-height: 1;
+                cursor: pointer
+            }
+
+            .mbody {
+                padding: 16px 18px
+            }
+
+            .tgrid {
+                display: grid;
+                grid-template-columns: repeat(3,minmax(0,1fr));
+                gap: 12px
+            }
+            @@media (max-width:760px) {
+                .tgrid
+
+            {
+                grid-template-columns: 1fr
+            }
+
+            }
+
+            .tcard {
+                border: 1px solid rgba(255,255,255,.14);
+                background: rgba(0,0,0,.18);
+                border-radius: 14px;
+                padding: 14px;
+                cursor: pointer
+            }
+
+                .tcard:hover {
+                    background: rgba(255,255,255,.10)
+                }
+
+            .tname {
+                font-weight: 800
+            }
+
+            .tmeta {
+                margin-top: 6px;
+                font-size: 12px;
+                color: rgba(255,255,255,.65)
+            }
+
+            .mline {
+                height: 1px;
+                background: rgba(255,255,255,.12);
+                margin: 14px 0
+            }
+
+            .mactions {
+                display: flex;
+                justify-content: flex-end;
+                gap: 10px
+            }
+
+            .mhint {
+                margin-top: 10px;
+                font-size: 12px;
+                color: rgba(255,255,255,.65)
+            }
+        </style>
+
     </div>
 
     <script type="module" src="~/dist/studio.js"></script>
 </body>
+
 </html>

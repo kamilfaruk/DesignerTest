@@ -28,6 +28,7 @@
                 <td style="display:flex; gap:8px;">
                     <a class="btn" asp-action="Build" asp-route-id="@item.Id">Build</a>
                     <a class="btn" asp-action="Render" asp-route-id="@item.Id" target="_blank">Render</a>
+                    <a class="btn" asp-action="ExportZip" asp-route-id="@item.Id">ZIP</a>
                 </td>
             </tr>
         }

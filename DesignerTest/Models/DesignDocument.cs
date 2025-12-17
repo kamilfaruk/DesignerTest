@@ -9,6 +9,9 @@
         public string? Html { get; set; }         // exported html
         public string? Css { get; set; }          // exported css
 
+        public bool IsTemplate { get; set; } = false;
+        public bool IsInitialized { get; set; } = false;
+
         public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
     }
 }
