@@ -8,83 +8,19 @@ window.addEventListener('DOMContentLoaded', async () => {
         return;
     }
 
-    const urlTemplates = rootEl.dataset.urlTemplates || '';
-    const urlApplyTemplate = rootEl.dataset.urlApplyTemplate || '';
-    const urlInitEmpty = rootEl.dataset.urlInitEmpty || '';
-    const showTemplateModal = rootEl.dataset.showTemplateModal === '1';
-
-    const $tplModal = document.getElementById('tplModal');
-    const $tplList = document.getElementById('tplList');
-    const $tplClose = document.getElementById('tplClose');
-    const $btnEmpty = document.getElementById('btnEmpty');
-    const $tplStatus = document.getElementById('tplStatus');
-
-    const openTplModal = () => { if ($tplModal) $tplModal.classList.add('show'); };
-    const closeTplModal = () => { if ($tplModal) $tplModal.classList.remove('show'); };
-    const setTplStatus = (t) => { if ($tplStatus) $tplStatus.textContent = t || ''; };
-
-    const loadTemplates = async () => {
-        if (!urlTemplates) return [];
-        const res = await fetch(urlTemplates, { credentials: 'same-origin' });
-        if (!res.ok) throw new Error('Templates load failed: ' + res.status);
-        const data = await res.json();
-        return data.items || [];
-    };
-
-    const renderTemplates = (items) => {
-        if (!$tplList) return;
-        $tplList.innerHTML = items.map(t => `
-    <div class="tcard" data-tpl-id="${t.id}">
-      <div class="tname">${escapeHtml(t.name || '')}</div>
-      <div class="tmeta">Template ID: ${escapeHtml(t.id || '')}</div>
-    </div>
-  `).join('');
-
-        $tplList.querySelectorAll('.tcard').forEach(el => {
-            el.addEventListener('click', async () => {
-                const templateId = el.getAttribute('data-tpl-id');
-                if (!templateId) return;
-
-                try {
-                    setTplStatus('Şablon uygulanıyor...');
-                    await apiPost(urlApplyTemplate, { targetId: designId, templateId });
-                    setTplStatus('Tamam. Yenileniyor...');
-                    window.location.reload(); // en sorunsuz yol
-                } catch (e) {
-                    console.error(e);
-                    setTplStatus('HATA: Şablon uygulanamadı');
-                }
-            });
-        });
-    };
-
-    if ($btnEmpty) {
-        $btnEmpty.addEventListener('click', async () => {
-            try {
-                setTplStatus('Boş tasarım hazırlanıyor...');
-                await apiPost(urlInitEmpty, {
-                    targetId: designId,
-                    emptyProjectJson: JSON.stringify(fallbackProject || {})
-                });
-                setTplStatus('Tamam. Yenileniyor...');
-                window.location.reload();
-            } catch (e) {
-                console.error(e);
-                setTplStatus('HATA: Boş tasarım hazırlanamadı');
-            }
-        });
-    }
-
-    if ($tplClose) $tplClose.addEventListener('click', closeTplModal);
-
-
-
+    // ====== Build.cshtml'den dataset ======
     const licenseKey = rootEl.dataset.licenseKey || '';
     const urlLoad = rootEl.dataset.urlLoad || '';
     const urlSave = rootEl.dataset.urlSave || '';
     const csrf = rootEl.dataset.csrf || '';
     const designId = rootEl.dataset.id || '';
 
+    const showTemplateModal = rootEl.dataset.showTemplateModal === 'true';
+    const templatesUrl = rootEl.dataset.urlTemplates || '';
+    const applyTemplateUrl = rootEl.dataset.urlApplyTemplate || '';
+    const initEmptyUrl = rootEl.dataset.urlInitEmpty || '';
+
+    // ====== UI refs ======
     const $saveStatus = document.getElementById('saveStatus');
     const $btnSave = document.getElementById('btnSave');
     const $name = document.getElementById('designName');
@@ -93,9 +29,10 @@ window.addEventListener('DOMContentLoaded', async () => {
         if ($saveStatus) $saveStatus.textContent = t || '';
     };
 
+    // ====== HTTP helpers ======
     const apiGet = async (url) => {
         const res = await fetch(url, { credentials: 'same-origin' });
-        if (!res.ok) throw new Error('Load failed: ' + res.status);
+        if (!res.ok) throw new Error('GET failed: ' + res.status);
         return await res.json();
     };
 
@@ -110,45 +47,12 @@ window.addEventListener('DOMContentLoaded', async () => {
             body: JSON.stringify(data),
         });
 
-        if (!res.ok) throw new Error('Save failed: ' + res.status);
+        if (!res.ok) throw new Error('POST failed: ' + res.status);
         return await res.json().catch(() => ({}));
     };
 
-    // Studio SDK "self" storage adapter
-    const storage = {
-        type: 'self',
-        autosaveChanges: 10,
-        autosaveIntervalMs: 3000,
-
-        onLoad: async () => {
-            setStatus('Yükleniyor...');
-            const data = await apiGet(urlLoad);
-            setStatus('');
-            // Beklenen: { projectJson, html, css } gibi dönüyorsun
-            // Biz sadece "projectJson" (veya project) ile çalışacağız.
-            const project =
-                data.project ||
-                (data.projectJson ? safeJsonParse(data.projectJson) : null);
-
-            return { project };
-        },
-
-        onSave: async ({ project, editor }) => {
-            setStatus('Kaydediliyor...');
-
-            await apiPost(urlSave, {
-                id: designId,
-                name: ($name?.value || '').trim(),
-                projectJson: JSON.stringify(project || {}),
-                html: editor?.getHtml?.() || '',
-                css: editor?.getCss?.() || '',
-            });
-
-            setStatus('Kaydedildi ✔');
-            setTimeout(() => setStatus(''), 1200);
-        },
-    };
-
+    // ====== fallback project (wrapper) ======
+    // Studio'ya init'te bu veriliyor (type:web + default)
     const fallbackProject = {
         type: 'web',
         default: {
@@ -164,13 +68,155 @@ window.addEventListener('DOMContentLoaded', async () => {
         },
     };
 
+    // Studio storage/onLoad için gereken "project data" => fallbackProject.default
+    const fallbackProjectData = fallbackProject.default;
+
+    // Wrapper veya farklı tipleri normalize et
+    const normalizeProjectData = (maybe) => {
+        if (!maybe) return null;
+
+        // Senin wrapper formatın geldiyse -> default'a indir
+        if (maybe && typeof maybe === 'object' && maybe.type && maybe.default) {
+            return maybe.default && typeof maybe.default === 'object' ? maybe.default : null;
+        }
+
+        // Normal project data ise direkt kullan
+        if (maybe && typeof maybe === 'object') return maybe;
+
+        return null;
+    };
+
+    // ====== Studio storage adapter ======
+    const storage = {
+        type: 'self',
+        autosaveChanges: 10,
+        autosaveIntervalMs: 3000,
+
+        onLoad: async () => {
+            setStatus('Yükleniyor...');
+            const data = await apiGet(urlLoad);
+            setStatus('');
+
+            // API { projectJson: "..." } dönüyor
+            const raw = data?.projectJson ? safeJsonParse(data.projectJson) : null;
+            const projectData = normalizeProjectData(raw);
+
+            // ⚠️ Boş veya geçersizse project döndürme:
+            // Studio, init'te verdiğimiz fallbackProject ile açılır.
+            if (!projectData) return {};
+
+            return { project: projectData };
+        },
+
+        onSave: async ({ project, editor }) => {
+            setStatus('Kaydediliyor...');
+
+            // project burada zaten "project data" formatında gelir
+            await apiPost(urlSave, {
+                id: designId,
+                name: ($name?.value || '').trim(),
+                projectJson: JSON.stringify(project || {}),
+                html: editor?.getHtml?.() || '',
+                css: editor?.getCss?.() || '',
+            });
+
+            setStatus('Kaydedildi ✔');
+            setTimeout(() => setStatus(''), 1200);
+        },
+    };
+
+    // ====== Template Modal (iframe preview) ======
+    const openTemplateModalIfNeeded = async () => {
+        if (!showTemplateModal) return;
+
+        const modal = document.getElementById('tplModal');
+        const grid = document.getElementById('tplGrid');
+        const btnEmpty = document.getElementById('btnCreateEmpty');
+        const btnClose = document.getElementById('tplCloseBtn');
+
+        if (!modal || !grid) {
+            console.warn('Template modal elementleri yok (tplModal/tplGrid).');
+            return;
+        }
+
+        const close = () => (modal.style.display = 'none');
+
+        if (btnClose) btnClose.addEventListener('click', close);
+
+        // liste çek
+        const json = await apiGet(templatesUrl);
+        const items = json?.items || [];
+
+        grid.innerHTML = '';
+
+        const makeCard = (t) => {
+            const el = document.createElement('div');
+            el.className = 'tpl-card';
+            el.innerHTML = `
+        <div class="tpl-frameWrap">
+          <iframe
+            class="tpl-frame"
+            loading="lazy"
+            sandbox="allow-same-origin allow-forms allow-scripts"
+            src="${t.previewUrl}">
+          </iframe>
+        </div>
+        <div class="tpl-meta">
+          <div>
+            <div class="tpl-name">${escapeHtml(t.name || '')}</div>
+            <div class="tpl-id">${escapeHtml(t.id || '')}</div>
+          </div>
+          <button class="tpl-pickBtn" type="button">Seç</button>
+        </div>
+      `;
+
+            const btn = el.querySelector('.tpl-pickBtn');
+            btn?.addEventListener('click', async (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+
+                setStatus('Şablon uygulanıyor...');
+                await apiPost(applyTemplateUrl, { targetId: designId, templateId: t.id });
+                close();
+                location.reload();
+            });
+
+            return el;
+        };
+
+        items.forEach((t) => grid.appendChild(makeCard(t)));
+
+        if (btnEmpty) {
+            btnEmpty.addEventListener('click', async () => {
+                setStatus('Boş tasarım hazırlanıyor...');
+
+                // ✅ wrapper değil, project-data kaydediyoruz
+                await apiPost(initEmptyUrl, {
+                    targetId: designId,
+                    emptyProjectJson: JSON.stringify(fallbackProjectData),
+                });
+
+                close();
+                location.reload();
+            });
+        }
+
+        modal.style.display = 'flex';
+    };
+
     try {
+        // Modal gerekiyorsa göster
+        await openTemplateModalIfNeeded();
+
         console.log('Studio init...', { designId, hasKey: !!licenseKey, urlLoad, urlSave });
 
         const studio = await createStudioEditor({
             licenseKey,
             root: rootEl,
+
+            // init'te wrapper veriyoruz
             project: fallbackProject,
+
             storage,
 
             layout: {
@@ -182,26 +228,17 @@ window.addEventListener('DOMContentLoaded', async () => {
             styles: { global: true },
         });
 
-        // ✅ Manual save (topbardaki Save)
+        // Manual save
         if ($btnSave) {
             $btnSave.addEventListener('click', async () => {
                 try {
-                    // Studio SDK içinden editor'ü almaya çalış
-                    const gjs =
-                        studio?.editor ||
-                        studio?.Editor ||
-                        studio?.getEditor?.() ||
-                        null;
-
-                    // Gjs yoksa bile storage onSave tetiklemek için project isteyebiliriz
-                    // Çoğu sürümde şu komut çalışır: editor.store()
+                    const gjs = studio?.editor || studio?.Editor || studio?.getEditor?.() || null;
                     if (gjs && typeof gjs.store === 'function') {
                         setStatus('Kaydediliyor...');
                         await gjs.store();
                         setStatus('Kaydedildi ✔');
                         setTimeout(() => setStatus(''), 1200);
                     } else {
-                        // gjs'e erişemediysek autosave zaten çalışacak
                         setStatus('Autosave aktif (manuel save hook bulunamadı)');
                         setTimeout(() => setStatus(''), 2000);
                     }
@@ -213,21 +250,6 @@ window.addEventListener('DOMContentLoaded', async () => {
         }
 
         console.log('Studio ready.');
-
-        if (showTemplateModal) {
-            try {
-                openTplModal();
-                setTplStatus('Şablonlar yükleniyor...');
-                const items = await loadTemplates();
-                renderTemplates(items);
-                setTplStatus(items.length ? '' : 'Şablon bulunamadı.');
-            } catch (e) {
-                console.error(e);
-                setTplStatus('HATA: Şablon listesi yüklenemedi');
-            }
-        }
-
-        console.log('Modal show.');
     } catch (err) {
         console.error('Studio init error:', err);
         setStatus('HATA: ' + (err?.message || err));
@@ -249,7 +271,7 @@ function safeJsonParse(str) {
 }
 
 function escapeHtml(s) {
-    return s
+    return String(s)
         .replaceAll('&', '&amp;')
         .replaceAll('<', '&lt;')
         .replaceAll('>', '&gt;')

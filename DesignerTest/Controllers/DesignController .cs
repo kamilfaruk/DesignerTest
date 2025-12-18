@@ -139,7 +139,8 @@ namespace DesignerTest.Controllers
                 {
                     id = x.Id,
                     name = x.Name,
-                    updatedAtUtc = x.UpdatedAtUtc
+                    updatedAtUtc = x.UpdatedAtUtc,
+                    previewUrl = Url.Action("Render", "Design", new { id = x.Id }) // iframe bunu açacak
                 })
                 .ToList();
 

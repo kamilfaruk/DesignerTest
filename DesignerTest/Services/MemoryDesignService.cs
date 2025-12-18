@@ -12,6 +12,8 @@ namespace DesignerTest.Services
         private readonly IWebHostEnvironment _env;
         private static readonly ConcurrentDictionary<string, byte> _index = new();
         private string PortfolioTemplatePath => Path.Combine(_env.WebRootPath, "templates", "portfolio");
+        private string CompanyTemplatePath => Path.Combine(_env.WebRootPath, "templates", "company");
+        private string WeddingTemplatePath => Path.Combine(_env.WebRootPath, "templates", "wedding");
         public MemoryDesignService(IMemoryCache cache, IWebHostEnvironment env)
         {
             _cache = cache;
@@ -97,13 +99,13 @@ namespace DesignerTest.Services
         private void SeedTemplatesIfMissing()
         {
             // Template Id'leri sabit tut ki her restart'ta aynı kalsın
-            var t1Id = "tpl_landing_001";
-            var t2Id = "tpl_portfolio_001";
-            var t3Id = "tpl_product_001";
+            var companyId = "tpl_landing_001";
+            var portfolioId = "tpl_portfolio_001";
+            var weddingId = "tpl_product_001";
 
-            EnsureTemplate(t1Id, "Landing Page", GetTemplateJson(), GetTemplateHtml(), GetTemplateCss());
-            EnsureTemplate(t2Id, "Portfolio", GetTemplateJson(), GetTemplateHtml(), GetTemplateCss());
-            EnsureTemplate(t3Id, "Product Page", GetTemplateJson(), GetTemplateHtml(), GetTemplateCss());
+            EnsureTemplate(companyId, "Company", GetTemplateJson(CompanyTemplatePath), GetTemplateHtml(CompanyTemplatePath), GetTemplateCss(CompanyTemplatePath));
+            EnsureTemplate(portfolioId, "Portfolio", GetTemplateJson(PortfolioTemplatePath), GetTemplateHtml(PortfolioTemplatePath), GetTemplateCss(PortfolioTemplatePath));
+            EnsureTemplate(weddingId, "Wedding", GetTemplateJson(WeddingTemplatePath), GetTemplateHtml(WeddingTemplatePath), GetTemplateCss(WeddingTemplatePath));
         }
 
         private void EnsureTemplate(string id, string name, string projectJson, string html, string css)
@@ -126,22 +128,22 @@ namespace DesignerTest.Services
             Upsert(doc);
         }
 
-        private string GetTemplateJson()
+        private string GetTemplateJson(string path)
         {
-            var path = Path.Combine(PortfolioTemplatePath, "project.json");
-            return ReadFileSafe(path);
+            var jsonPath = Path.Combine(path, "project.json");
+            return ReadFileSafe(jsonPath);
         }
 
-        private string GetTemplateHtml()
+        private string GetTemplateHtml(string path)
         {
-            var path = Path.Combine(PortfolioTemplatePath, "index.html");
-            return ReadFileSafe(path);
+            var htmlPath = Path.Combine(path, "index.html");
+            return ReadFileSafe(htmlPath);
         }
 
-        private string GetTemplateCss()
+        private string GetTemplateCss(string path)
         {
-            var path = Path.Combine(PortfolioTemplatePath, "style.css");
-            return ReadFileSafe(path);
+            var cssPath = Path.Combine(path, "style.css");
+            return ReadFileSafe(cssPath);
         }
 
         private static string ReadFileSafe(string path)

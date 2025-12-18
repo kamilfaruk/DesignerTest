@@ -114,6 +114,85 @@
     </style>
 </head>
 
+@if (Model.ShowTemplateModal)
+{
+    <div class="tpl-modal" id="tplModal" aria-hidden="true">
+        <div class="tpl-dialog">
+            <div class="tpl-header">
+                <div>
+                    <div class="tpl-title">Bir başlangıç seç</div>
+                    <div class="tpl-sub">Hazır şablonlardan devam et veya boş tasarım oluştur.</div>
+                </div>
+                <button type="button" class="tpl-x" id="tplCloseBtn">✕</button>
+            </div>
+
+            <div class="tpl-body">
+                <div class="tpl-grid" id="tplGrid">
+                    <div class="tpl-loading">Yükleniyor...</div>
+                </div>
+            </div>
+
+            <div class="tpl-footer">
+                <button type="button" class="btn" id="btnCreateEmpty">Boş Tasarım Oluştur</button>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .tpl-modal{
+            position:fixed; inset:0; z-index:9999;
+            display:flex; align-items:center; justify-content:center;
+            background:rgba(0,0,0,.55);
+            backdrop-filter: blur(8px);
+        }
+        .tpl-dialog{
+            width:min(1100px, 92vw);
+            max-height:min(82vh, 820px);
+            background: rgba(255,255,255,.06);
+            border: 1px solid rgba(255,255,255,.14);
+            border-radius: 18px;
+            box-shadow: 0 30px 90px rgba(0,0,0,.5);
+            overflow:hidden;
+            display:flex; flex-direction:column;
+        }
+        .tpl-header{ padding:14px 16px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,.12); }
+        .tpl-title{ font-weight:800; font-size:16px; }
+        .tpl-sub{ font-size:12px; color: rgba(255,255,255,.7); margin-top:2px; }
+        .tpl-x{ background:transparent; border:0; color:rgba(255,255,255,.85); font-size:18px; cursor:pointer; }
+        .tpl-body{ padding:14px; overflow:auto; }
+        .tpl-grid{ display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap:12px; }
+        @@media (max-width: 980px){ .tpl-grid{ grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @@media (max-width: 620px){ .tpl-grid{ grid-template-columns: 1fr; } }
+
+        .tpl-card{
+            border:1px solid rgba(255,255,255,.12);
+            background: rgba(0,0,0,.18);
+            border-radius: 14px;
+            overflow:hidden;
+            display:flex; flex-direction:column;
+            cursor:pointer;
+        }
+        .tpl-card:hover{ border-color: rgba(47,107,255,.45); }
+        .tpl-frameWrap{ height:220px; background: rgba(255,255,255,.04); position:relative; }
+        .tpl-frame{
+            width:100%; height:100%;
+            border:0;
+            background:#fff;
+            transform: scale(.85);
+            transform-origin: 0 0;
+            width: 117.65%; /* 1/0.85 */
+            height: 117.65%;
+            pointer-events:none; /* iframe içinde tıklamayı kapat */
+        }
+        .tpl-meta{ padding:10px 10px 12px; display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+        .tpl-name{ font-weight:700; font-size:13px; }
+        .tpl-id{ font-size:11px; color: rgba(255,255,255,.6); margin-top:4px; }
+        .tpl-pick{ margin-left:auto; white-space:nowrap; font-size:12px; opacity:.9; }
+        .tpl-footer{ padding:12px 14px; border-top:1px solid rgba(255,255,255,.12); display:flex; justify-content:flex-end; gap:10px; }
+        .tpl-loading{ color: rgba(255,255,255,.75); font-size:13px; padding:10px; }
+    </style>
+}
+
 <body>
 
     <div class="shell">
@@ -140,10 +219,10 @@
              data-url-templates="/design/api/templates"
              data-url-apply-template="/design/api/apply-template"
              data-url-init-empty="/design/api/init-empty"
-             data-show-template-modal="@(Model.ShowTemplateModal ? "1" : "0")"
+             data-url-render-base="/Design/Render?id="
+             data-show-template-modal="@(Model.ShowTemplateModal ? "true" : "false")"
              data-csrf="@csrf">
         </div>
-
         <div id="tplModal" class="mwrap" aria-hidden="true">
             <div class="mback"></div>
             <div class="mmodal" role="dialog" aria-modal="true" aria-labelledby="tplTitle">
